@@ -18,6 +18,9 @@ module Ai::PdfReading::Pages
   def initialize(units:, content:, family:, filename: "document.pdf", user: nil)
     super(family:, user:)
     @units, @content, @filename = units, content, filename
+    # The whole document, kept when a batch's copy holds only its slice: the label tells the
+    # model whether it sees all of it, so it doesn't report a part as the statement's total.
+    @unit_count, @document_pages = units.size, units.filter_map(&:last_page).max
   end
 
   def arguments = { units: @units, content: @content, filename: @filename }
@@ -52,6 +55,7 @@ module Ai::PdfReading::Pages
   private
     def page_label
       first, last = items.first&.first_page, items.last&.last_page
-      first == last ? "page #{first}" : "pages #{first}-#{last}"
+      pages = first == last ? "page #{first}" : "pages #{first}-#{last}"
+      items.size == @unit_count ? "#{pages}, the whole document" : "#{pages} of #{@document_pages}, part of the document"
     end
 end
