@@ -91,6 +91,14 @@ class Ai::PdfReadingTest < ActiveSupport::TestCase
     assert_not_equal PdfImport.unavailable_message(:default), PdfImport.unavailable_message(:page_too_large)
   end
 
+  test "an answer that isn't JSON fails the reading with the unreadable-answer reason" do
+    stub_ai(:extract_pdf, raises: Ai::Error::NotJson.new("the answer isn't JSON (none)"))
+
+    error = assert_raises(Ai::Error::Unavailable) { reading(@bac).read(read_as: :text) }
+
+    assert_equal "InvalidOutput", error.reason
+  end
+
   test "a server that refuses images: Images says so, Auto says the scan has no text" do
     Pdf::PageImages.stubs(:page_count).returns(1)
     Pdf::PageImages.stubs(:render).returns([ "png" ])
